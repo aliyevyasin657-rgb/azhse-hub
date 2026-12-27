@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AzHSE Hub — Sahə Mobil</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #162032;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 14px;
+    padding-bottom: 64px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 1.1rem; margin: 0; }
+  .sub { font-size: 0.8rem; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, input, textarea, button {
+    background: var(--card2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+  }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+  button.warn { background: #b45309; border-color: #b45309; color: #fff; }
+  button.ok { background: #15803d; border-color: #15803d; color: #fff; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .kpi .n { font-size: 1.4rem; font-weight: 700; }
+  .kpi .l { font-size: 0.76rem; color: var(--muted); }
+  .alert {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid var(--err);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .grid-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+  }
+  .cards { display: grid; gap: 8px; }
+  .item {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .item-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: #0f172a;
+    border: 1px solid var(--border);
+  }
+  .badge.err { border-color: var(--err); color: #fca5a5; }
+  .badge.ok { border-color: var(--ok); color: #86efac; }
+  .badge.warn { border-color: var(--warn); color: #fde68a; }
+  .meta { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    width: 100%; max-width: 720px; max-height: 88vh; overflow: auto; padding: 14px;
+  }
+  .report-box {
+    background: #fff; color: #0f172a; border-radius: 8px; padding: 14px; margin: 10px 0;
+    font-size: 0.86rem;
+  }
+  .report-box table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .report-box th, .report-box td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
+  @media print {
+    body > :not(#printFrame) { display: none !important; }
+    #printFrame { display: block !important; position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  }
+  #printFrame { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>AzHSE Hub — Sahə Mobil</h1>
+    <div class="sub">PTW · NCR · Near-Miss · Elektrik İzolyasiyası · Badge Reyestri</div>
+  </div>
+  <div class="row">
+    <select id="activeInspector" title="Aktiv HSE Müfəttişi"></select>
+    <button onclick="openInspectorModal()">+ HSE İşçisi</button>
+    <button class="primary" onclick="openPrintModal()">Çap / PDF</button>
+  </div>
+</header>
+
+<div id="missingAlert" class="alert" style="display:none;"></div>
+
+<div class="kpis">
+  <div class="kpi"><div class="n" id="kpiTotal">0</div><div class="l">Ümumi Qeyd</div></div>
+  <div class="kpi"><div class="n" id="kpiMissing" style="color:var(--err)">0</div><div class="l">Sənəd Uyğunsuzluğu</div></div>
+  <div class="kpi"><div class="n" id="kpiNcr" style="color:var(--warn)">0</div><div class="l">Açıq NCR</div></div>
+  <div class="kpi"><div class="n" id="kpiOk" style="color:var(--ok)">0</div><div class="l">Bağlı / Uyğun</div></div>
+</div>
+
+<div class="panel">
+  <div class="row" style="margin-bottom:8px;">
+    <select id="filterZone" onchange="render()">
+      <option value="">Bütün Zonalar</option>
+      <option>Emalatxana 1</option>
+      <option>Emalatxana 2</option>
+      <option>Emalatxana 5</option>
+    </select>
+    <select id="filterInspector" onchange="render()">
+      <option value="">Bütün HSE Müfəttişləri</option>
+    </select>
+    <select id="filterDoc" onchange="render()">
+      <option value="">Bütün Sənəd Statusları</option>
+      <option value="missing">⚠️ Sənəd çatışmır</option>
+    </select>
+    <button onclick="exportJson()">JSON Backup</button>
+    <button onclick="document.getElementById('jsonFile').click()">Restore / Merge</button>
+    <input type="file" id="jsonFile" accept=".json" style="display:none" onchange="importJsonMerge(event)">
+    <button onclick="exportCsv()">CSV</button>
+  </div>
+  <div class="sub" id="inspectorSummary"></div>
+</div>
+
+<div class="panel">
+  <h3 style="margin:0 0 8px 0; font-size:0.98rem;">Yeni Qeyd</h3>
+  <div class="grid-form">
+    <select id="recType">
+      <option value="Elektrik">Elektrik İşi</option>
+      <option value="PTW">PTW (Hot/Cold)</option>
+      <option value="NCR">NCR</option>
+      <option value="Near-Miss">Near-Miss</option>
+    </select>
+    <select id="recZone">
+      <option>Emalatxana 1</option>
+      <option>Emalatxana 2</option>
+      <option>Emalatxana 5</option>
+    </select>
+    <input id="recTitle" placeholder="İşin adı / Qeyd (məs: 0.4kV panel yoxlanışı)">
+    <input id="recWorkerBadge" placeholder="İşçi Badge № (məs: W-104)">
+    <label class="row" style="font-size:0.84rem;">
+      <input type="checkbox" id="recInsulation"> Elektrik izolyasiyası sənədi var
+    </label>
+    <button class="ok" onclick="addRecord()">Əlavə et</button>
+  </div>
+</div>
+
+<div class="cards" id="recordsList"></div>
+
+<!-- Print / PDF Modal -->
+<div class="modal-backdrop" id="printModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <strong>Çap / PDF Önizləmə</strong>
+      <button onclick="closePrintModal()">Bağla</button>
+    </div>
+    <div class="row">
+      <button class="primary" onclick="printDirect()">Çap et (Daxili)</button>
+      <button onclick="downloadHtmlReport()">HTML Yüklə</button>
+      <button onclick="copyReportText()">Mətni Kopyala</button>
+    </div>
+    <div class="report-box" id="reportPreview"></div>
+  </div>
+</div>
+
+<!-- Inspector Modal -->
+<div class="modal-backdrop" id="inspectorModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <strong>HSE Müfəttişi Əlavə Et</strong>
+      <button onclick="closeInspectorModal()">Bağla</button>
+    </div>
+    <div class="grid-form">
+      <input id="insName" placeholder="Ad Soyad">
+      <input id="insBadge" placeholder="Badge № (məs: HSE-09)">
+      <input id="insRole" placeholder="Vəzifə (məs: HSE Mütəxəssisi)">
+      <button class="ok" onclick="saveInspector()">Yadda saxla</button>
+    </div>
+  </div>
+</div>
+
+<iframe id="printFrame"></iframe>
+
+<script>
+const STORAGE_KEY = 'azhse_hub_v1';
+const seedInspectors = [
+  { name: 'Yasin Əliyev', badge: 'HSE-01', role: 'HSE Mütəxəssisi' },
+  { name: 'Rauf Məmmədov', badge: 'HSE-02', role: 'Aparıcı HSE Müfəttişi' },
+  { name: 'Nigar Həsənova', badge: 'HSE-03', role: 'QA/QC & HSE Müfəttişi' }
+];
+const seedRecords = [
+  {
+    id: 'REC-1001',
+    type: 'Elektrik',
+    zone: 'Emalatxana 5',
+    title: 'Paylayıcı şitə texniki baxış',
+    workerBadge: 'W-211',
+    insulationDoc: false,
+    status: 'Açıq',
+    createdAt: '2026-12-27 09:15',
+    inspector: seedInspectors[0]
+  }
+];
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    activeBadge: seedInspectors[0].badge,
+    inspectors: seedInspectors,
+    records: seedRecords
+  };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getActiveInspector() {
+  return state.inspectors.find(i => i.badge === state.activeBadge) || state.inspectors[0];
+}
+
+function addRecord() {
+  const type = document.getElementById('recType').value;
+  const zone = document.getElementById('recZone').value;
+  const title = document.getElementById('recTitle').value.trim() || (type + ' sahə qeydi');
+  const workerBadge = document.getElementById('recWorkerBadge').value.trim() || '—';
+  const insulationDoc = document.getElementById('recInsulation').checked;
+  const ins = getActiveInspector();
+
+  const rec = {
+    id: 'REC-' + Date.now().toString().slice(-6),
+    type,
+    zone,
+    title,
+    workerBadge,
+    insulationDoc: type === 'Elektrik' ? insulationDoc : true,
+    status: (type === 'Elektrik' && !insulationDoc) ? 'Uyğunsuzluq' : (type === 'NCR' ? 'Açıq' : 'Aktiv'),
+    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    inspector: { ...ins }
+  };
+  state.records.unshift(rec);
+  saveState();
+  document.getElementById('recTitle').value = '';
+  document.getElementById('recInsulation').checked = false;
+  render();
+}
+
+function markAsNcr(id) {
+  const r = state.records.find(x => x.id === id);
+  if (!r) return;
+  r.type = 'NCR';
+  r.status = 'Açıq';
+  saveState();
+  render();
+}
+
+function closeRecord(id) {
+  const r = state.records.find(x => x.id === id);
+  if (!r) return;
+  r.status = 'Bağlı';
+  r.closedBy = { ...getActiveInspector() };
+  saveState();
+  render();
+}
+
+function openInspectorModal() { document.getElementById('inspectorModal').classList.add('open'); }
+function closeInspectorModal() { document.getElementById('inspectorModal').classList.remove('open'); }
+
+function saveInspector() {
+  const name = document.getElementById('insName').value.trim();
+  const badge = document.getElementById('insBadge').value.trim();
+  const role = document.getElementById('insRole').value.trim() || 'HSE Müfəttişi';
+  if (!name || !badge) return;
+  const existing = state.inspectors.find(i => i.badge === badge);
+  if (existing) { existing.name = name; existing.role = role; }
+  else state.inspectors.push({ name, badge, role });
+  state.activeBadge = badge;
+  saveState();
+  closeInspectorModal();
+  render();
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'azhse_hub_backup.json';
+  a.click();
+}
+
+function importJsonMerge(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const incoming = JSON.parse(reader.result);
+      const mapIns = new Map(state.inspectors.map(i => [i.badge, i]));
+      (incoming.inspectors || []).forEach(i => mapIns.set(i.badge, i));
+      state.inspectors = Array.from(mapIns.values());
+
+      const mapRec = new Map(state.records.map(r => [r.id, r]));
+      (incoming.records || []).forEach(r => mapRec.set(r.id, r));
+      state.records = Array.from(mapRec.values());
+
+      saveState();
+      render();
+      alert('JSON baza birləşdirildi (Merge).');
+    } catch (e) {
+      alert('JSON faylı oxunmadı.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportCsv() {
+  const rows = [['ID','Tip','Zona','Basliq','Badge','IzolyasiyaSenedi','Status','Tarix','Mufettis','MufettisBadge','Vezife']];
+  state.records.forEach(r => {
+    const ins = r.inspector || {};
+    rows.push([r.id, r.type, r.zone, r.title, r.workerBadge, r.insulationDoc ? 'VAR' : 'YOXDUR', r.status, r.createdAt, ins.name || '', ins.badge || '', ins.role || '']);
+  });
+  const csv = rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csv);
+  a.download = 'azhse_hub_report.csv';
+  a.click();
+}
+
+function buildReportHtml() {
+  const rows = state.records.map(r => {
+    const ins = r.inspector || {};
+    return `<tr>
+      <td>${r.id}</td>
+      <td>${r.type}</td>
+      <td>${r.zone}</td>
+      <td>${r.title}</td>
+      <td>${r.insulationDoc ? 'Var' : 'YOXDUR (Uyğunsuzluq)'}</td>
+      <td>${r.status}</td>
+      <td>${ins.name || ''} (${ins.badge || ''})</td>
+    </tr>`;
+  }).join('');
+  return `<!DOCTYPE html><html lang="az"><head><meta charset="UTF-8"><title>AzHSE Hesabat</title>
+  <style>body{font-family:sans-serif;padding:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:6px;font-size:12px}</style>
+  </head><body><h2>AzHSE Hub — Sahə Hesabatı</h2><table>
+  <thead><tr><th>ID</th><th>Tip</th><th>Zona</th><th>Qeyd</th><th>İzolyasiya</th><th>Status</th><th>HSE Müfəttişi</th></tr></thead>
+  <tbody>${rows}</tbody></table></body></html>`;
+}
+
+function openPrintModal() {
+  document.getElementById('reportPreview').innerHTML = buildReportHtml().replace(/^[\s\S]*<body>|<\/body>[\s\S]*$/g, '');
+  document.getElementById('printModal').classList.add('open');
+}
+function closePrintModal() { document.getElementById('printModal').classList.remove('open'); }
+
+function printDirect() {
+  const frame = document.getElementById('printFrame');
+  frame.srcdoc = buildReportHtml();
+  frame.onload = () => {
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+    catch (e) { window.print(); }
+  };
+}
+
+function downloadHtmlReport() {
+  const a = document.createElement('a');
+  a.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(buildReportHtml());
+  a.download = 'azhse_hesabat.html';
+  a.click();
+}
+
+function copyReportText() {
+  const lines = state.records.map(r => `${r.id} | ${r.zone} | ${r.type} | ${r.title} | İzolyasiya: ${r.insulationDoc ? 'Var' : 'YOXDUR'} | ${r.inspector?.name || ''}`);
+  navigator.clipboard?.writeText(lines.join('\n'));
+  alert('Hesabat mətni kopyalandı.');
+}
+
+function render() {
+  const activeSel = document.getElementById('activeInspector');
+  activeSel.innerHTML = state.inspectors.map(i =>
+    `<option value="${i.badge}" ${i.badge === state.activeBadge ? 'selected' : ''}>${i.name} (${i.badge})</option>`
+  ).join('');
+  activeSel.onchange = () => { state.activeBadge = activeSel.value; saveState(); render(); };
+
+  const filterIns = document.getElementById('filterInspector');
+  const curFilterIns = filterIns.value;
+  filterIns.innerHTML = '<option value="">Bütün HSE Müfəttişləri</option>' +
+    state.inspectors.map(i => `<option value="${i.badge}" ${i.badge === curFilterIns ? 'selected' : ''}>${i.name}</option>`).join('');
+
+  const missingList = state.records.filter(r => r.type === 'Elektrik' && !r.insulationDoc);
+  const alertEl = document.getElementById('missingAlert');
+  if (missingList.length) {
+    alertEl.style.display = 'block';
+    alertEl.innerHTML = `⚠️ <strong>Uyğunsuzluq:</strong> ${missingList.length} elektrik işində <strong>Elektrik izolyasiyası sənədi</strong> çatışmır (${missingList.map(m => m.zone + ' · ' + m.id).join(', ')}).`;
+  } else {
+    alertEl.style.display = 'none';
+  }
+
+  document.getElementById('kpiTotal').textContent = state.records.length;
+  document.getElementById('kpiMissing').textContent = missingList.length;
+  document.getElementById('kpiNcr').textContent = state.records.filter(r => r.type === 'NCR' && r.status !== 'Bağlı').length;
+  document.getElementById('kpiOk').textContent = state.records.filter(r => r.status === 'Bağlı').length;
+  document.getElementById('inspectorSummary').textContent =
+    'Qeydiyyatlı HSE heyəti: ' + state.inspectors.map(i => `${i.name} · ${i.badge} · ${i.role}`).join(' | ');
+
+  const fZone = document.getElementById('filterZone').value;
+  const fDoc = document.getElementById('filterDoc').value;
+  const filtered = state.records.filter(r => {
+    if (fZone && r.zone !== fZone) return false;
+    if (curFilterIns && r.inspector?.badge !== curFilterIns) return false;
+    if (fDoc === 'missing' && !(r.type === 'Elektrik' && !r.insulationDoc)) return false;
+    return true;
+  });
+
+  document.getElementById('recordsList').innerHTML = filtered.map(r => {
+    const isMissing = r.type === 'Elektrik' && !r.insulationDoc;
+    const ins = r.inspector || {};
+    return `<div class="item">
+      <div class="item-top">
+        <div>
+          <span class="badge">${r.type}</span>
+          <span class="badge">${r.zone}</span>
+          <span class="badge ${isMissing ? 'err' : (r.status === 'Bağlı' ? 'ok' : 'warn')}">${isMissing ? '⚠️ İzolyasiya sənədi YOXDUR' : r.status}</span>
+          <strong style="margin-left:6px;">${r.title}</strong>
+        </div>
+        <div class="row">
+          ${isMissing ? `<button class="warn" onclick="markAsNcr('${r.id}')">NCR kimi qeyd et</button>` : ''}
+          ${r.status !== 'Bağlı' ? `<button class="ok" onclick="closeRecord('${r.id}')">Bağla</button>` : ''}
+        </div>
+      </div>
+      <div class="meta">
+        ${r.id} · İşçi Badge: ${r.workerBadge} · ${r.createdAt} ·
+        <strong>HSE:</strong> ${ins.name || '—'} (${ins.badge || '—'}, ${ins.role || '—'})
+        ${r.closedBy ? ` · Bağladı: ${r.closedBy.name} (${r.closedBy.badge})` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div class="panel sub">Filtrə uyğun qeyd tapılmadı.</div>';
+}
+
+render();
+</script>
+</body>
+</html>
